@@ -1,50 +1,69 @@
-# dial-meter-reader-opencv-py
+# Gauges Read
 
-Analog Mater Reader using OpenCV/Python
+This project reads analog gauge values from a video stream (e.g., RTSP camera), detects dials, and interprets their readings using OpenCV and Python.
 
-This project reads images from a configured video stream (e.g. local webcam), tries to recognize a predefined number of dials in the image and figure out the analog readings.
+## Features
+- Detects multiple circular dials in a video frame
+- Identifies needle positions and computes gauge values
+- Configurable for different camera streams and dial counts
+- Optionally saves input/output images for debugging
 
-It is a investigation project used to learn about OpenCV.
+## Project Structure
 
-## How it's done
+- `run.py` — Main script for reading and processing gauge values
+- `config-sample.ini` — Example configuration file
+- `Pipfile` — Python dependencies
+- `opencv-on-pizero.md` — Notes for installing OpenCV on Raspberry Pi Zero
+- `data/` — Directory for saved images (if enabled)
 
-* Read image from a configured video stream (e.g. local webcam)
-* Find circles using cv.HoughCircles (currently with pre-defined radius range)
-* Find circles which are roughly on the same level
-* If a predefined number of circles is found, continue... otherwise start over
-* For each circle, find the needle orientation (angle and corresponding value 0-9)
-  * Divide the circle into N sections (currently 40, so we get 40 angles)
-  * For each angle, start from the centre of the circle and count number of continuous dark pixels
-  * The angle with the highest number of continuous dark pixels is (probably) where is the (presumably dark) needle
-  * Determine the orientation of the dial (CW - clockwise or CCW - counter clockwise... currently hard-coded) to get the actual reading
-* "Fix" the readings... i.e. if the first value is 7.0 and the next value is 5.75, the first value should actually be 6.x.
-  This is to fix the incorrect reading caused by the position of the camera (e.g. pointing upwards, so 6.9 looks like 7.0).
-  
-## How to run it
+## Installation
 
-### Pre-Requisites
+1. Clone the repository and navigate to the project folder.
+2. Install dependencies:
+	```shell
+	pip install pipenv
+	pipenv install
+	```
+3. Copy `config-sample.ini` to `config.ini` and edit as needed:
+	```ini
+	[CONFIG]
+	URL=rtsp://127.0.0.1:8554/h265/ch1/sub/av_stream
+	DIALS_COUNT=5
+	SAVE_IMAGE=false
+	```
 
-* Python 3
-* Install Python virtual environment
-* Install Python dependencies with `pip install`.
+## Usage
 
-### Configuration
+Run the main script:
+```shell
+pipenv run python run.py
+```
 
-Copy the `config-sample.ini` to `config.ini`, update it accordingly.
+## Configuration
 
-### Running
+Edit `config.ini` to set:
+- `URL`: RTSP or video stream URL
+- `DIALS_COUNT`: Number of dials to detect
+- `SAVE_IMAGE`: Save input/output images (true/false)
 
-Run `python run.py`.
+## Code Overview
 
-## Test setup
+The main logic is in `run.py`:
+- Loads configuration from `config.ini`
+- Captures video frames from the specified URL
+- Detects circles (dials) using Hough Transform
+- Filters and sorts dials horizontally
+- For each dial, finds the needle position by searching for the longest dark line from the center
+- Computes the value based on needle angle and dial convention (CW/CCW)
+- Displays and optionally saves the result
 
-* Computer with Python3
-* Web cam connected to a home router.
-  I've used a [cheap POE camera from Aliexpress](https://www.aliexpress.com/item/32885834218.html), so that I could connect it via cable and also access it via HTTP/RTSP protocol. The camera however tried to ping/send requests to some dodgy domain, so I've blocked that on my router and only allowed secure local access.
-  (I don't want random people to see my meter readings ;-))
-* Raspberry Pi Zero W (WIP - I'm trying to get the code run on it)
+## Dependencies
 
-## Links
+See `Pipfile` for all dependencies. Main packages:
+- opencv-python
+- numpy
+- matplotlib
 
-* <https://opencv-python-tutroals.readthedocs.io/en/latest/py_tutorials/py_feature2d/py_feature_homography/py_feature_homography.html>
-* <https://stackoverflow.com/questions/20891936/rtsp-stream-and-opencv-python>
+## Notes
+
+For installing OpenCV on Raspberry Pi Zero, see `opencv-on-pizero.md`.
